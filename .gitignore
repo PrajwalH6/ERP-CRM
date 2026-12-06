@@ -1,0 +1,16 @@
+# Local environments and generated files
+.env
+.env.*
+!.env.example
+temp.env
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+migration/backups/
+migration/baseline/
+
+.vercel/
+# Local browser diagnostics from the upstream development checkout
+/backend/test-chrome.ts
