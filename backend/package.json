@@ -37,7 +37,7 @@
     "mongoose-autopopulate": "^1.1.0",
     "multer": "^2.5.0",
     "node-cache": "^5.1.2",
-    "openai": "^4.27.0",
+    "openai": "^7.69.0",
     "pug": "^3.0.2",
     "resend": "^6.42.0",
     "shortid": "^2.2.16",
