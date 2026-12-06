@@ -39,3 +39,9 @@ Production frontend preview returned HTTP 200 for / and /invoice. Frontend produ
 - A later development retry passed invoice, quote and payment create/read/update/soft-delete, PDF responses for all three types, and the client/invoice/quote/payment summary endpoints. The labeled records were cleaned up through the API. Earlier attempts timed out during intermittent Atlas connectivity.
 - The final production lockfiles returned zero matching advisories from the npm bulk endpoint. Backend typecheck, build and nine automated tests passed. Frontend lint, typecheck, build and seven tests passed.
 - GitHub authenticated as PrajwalH6 and verified push access to the empty PrajwalH6/ERP-CRM repository. Public publication was explicitly approved. Vercel promotion is gated by CI and production environment configuration.
+
+## GitHub publication
+
+The approved public repository is https://github.com/PrajwalH6/ERP-CRM. Git Credential Manager verified as PrajwalH6. The remote was empty before the initial push, and main matched commit 78fbf144a2fece220961122180c1b7d213b08ba8 afterward. GitHub returned 554 files in that tree. The AGPL-3.0 license and attribution were present. Local environment files and generated directories were absent. The staged contents also passed a search against actual local secret values.
+
+The first GitHub Actions run passed both frontend and backend jobs, including dependency checks. Production deployment was skipped because production hosting and deployment credentials have yet to be configured.

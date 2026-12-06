@@ -36,3 +36,7 @@
 | Summary retry | Client, invoice, quote and payment returned HTTP 200. |
 | Final production lockfile advisory check | Zero matches for either package from the npm bulk advisory endpoint. |
 | Final automated suite | Backend 9 passed. Frontend 7 passed. |
+
+## GitHub Actions verification
+
+The initial main run at https://github.com/PrajwalH6/ERP-CRM/actions/runs/47645337340 completed successfully. Both required CI jobs passed. The Vercel deployment job was skipped by its production configuration gate.
