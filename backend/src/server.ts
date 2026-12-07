@@ -3,7 +3,8 @@ const mongoose = require('mongoose');
 const { globSync } = require('glob');
 const path = require('path');
 
-require('./config/environment');
+const { databaseSource } = require('./config/environment');
+const { describeMongoError, describeDatabaseSetting } = require('./config/databaseDiagnostics');
 
 const { isConfigured, connectDatabase } = require('./config/database');
 
@@ -11,20 +12,29 @@ if (!process.env.JWT_SECRET) {
   console.error('🚫 JWT_SECRET is not set. Logins will fail until it is configured.');
 }
 
-mongoose.connection.on('error', () => console.error('MongoDB connection error.'));
+mongoose.connection.on('error', (error: unknown) => {
+  // Startup failures are logged by the retry handler, which has attempt context.
+  if (!connecting && !stopping) console.error('MongoDB connection error', JSON.stringify(describeMongoError(error)));
+});
 
 let stopping = false;
 let retry: NodeJS.Timeout | undefined;
 let connecting: Promise<void> | undefined;
 
+let attempt = 0;
+const retryDelayMs = 5000;
+
 function connectOnStartup() {
+  const started = Date.now();
+  attempt++;
   connecting = connectDatabase().catch((error: unknown) => {
     if (stopping) return;
-    const name = error instanceof Error ? error.name : 'Error';
-    console.error('MongoDB startup connection failed (' + name + '). Retrying in 5 seconds.');
-    retry = setTimeout(connectOnStartup, 5000);
+    console.error('MongoDB startup connection failed', JSON.stringify({
+      attempt, elapsedMs: Date.now() - started, retryDelayMs, errors: describeMongoError(error),
+    }));
+    retry = setTimeout(connectOnStartup, retryDelayMs);
     retry.unref();
-  });
+  }).finally(() => { connecting = undefined; });
 }
 
 // Discovery must work from both `src/` (dev) and `dist/` (built), and from any
@@ -57,6 +67,7 @@ const server = app.listen(app.get('port'), () => {
   console.log(`Express running → On PORT : ${port}`);
 });
 
+console.info('MongoDB startup configuration', JSON.stringify({ source: databaseSource, ...describeDatabaseSetting(process.env.DATABASE) }));
 if (isConfigured()) connectOnStartup();
 
 async function shutdown() {

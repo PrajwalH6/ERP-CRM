@@ -34,3 +34,14 @@ Validate Render /health first, then test the Vercel sign-in, a direct reload of 
 
 - https://render.com/docs/deploys
 - https://vercel.com/docs/project-configuration/git-configuration
+
+### Reading Render MongoDB startup diagnostics
+
+Look for MongoDB startup configuration and MongoDB startup connection failed in the service runtime logs. The first line reports where DATABASE came from, which scheme it uses and whether literal quotes were detected. Render process variables take precedence over local dotenv files. Enter the raw Atlas URI in the Render environment editor, with reserved characters percent-encoded in the username and password. For Atlas SRV connections, use the Atlas driver URI and retain its TLS defaults. Keep the intended application database in the path and verify authSource if it is set.
+
+The failure event includes the retry attempt, elapsed time and bounded error classifications. DNS errors point to SRV/TXT or hostname resolution. Network or server-selection errors call for checking the affected Render service's outbound ranges, Atlas access list, service region and cluster availability. A TLS or certificate error calls for checking the hostname and trust chain. Authentication and authorization are separate checks. Compare the Atlas database user, authentication database and access rights to the application database. The deployment should use a dedicated production database user with the required application privileges. Error messages, stack traces and hostnames are excluded from these diagnostics.
+
+- https://www.mongodb.com/docs/atlas/troubleshoot-connection/
+- https://render.com/docs/outbound-ip-addresses
+
+When the MongoDB driver and the standard URL parser disagree about an SRV hostname, the application can normalize the URI authority in memory and verify the resulting hostname before connecting. The database path and query options are retained verbatim. The configured value is left in place. A normalization log line records the event without printing either URI. Prefer the correctly encoded URI from Atlas for new configuration.

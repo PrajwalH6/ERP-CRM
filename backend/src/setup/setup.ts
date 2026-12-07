@@ -5,20 +5,8 @@ const mongoose = require('mongoose');
 require('../registerAliases');
 const { install, SetupError } = require('./installer');
 
-const errorFor = (error: unknown) => {
-  const err = error as { name?: string; message?: string };
-  if (!error) return 'Unknown error.';
-  if (err.name === 'MongoServerSelectionError') {
-    return 'Cannot connect to MongoDB. Make sure MongoDB is running and your DATABASE url in backend/.env is correct.';
-  }
-  if (err.message && err.message.includes('ECONNREFUSED')) {
-    return 'Connection refused. Make sure MongoDB is running and reachable at the configured DATABASE url.';
-  }
-  if (err.message && err.message.includes('Invalid DATABASE')) {
-    return 'Invalid DATABASE url. Use mongodb:// or mongodb+srv://.';
-  }
-  return err.message || 'Unexpected error.';
-};
+const { connectDatabase } = require('../config/database');
+const { describeMongoError } = require('../config/databaseDiagnostics');
 
 async function setupApp() {
   if (!process.env.DATABASE) {
@@ -29,7 +17,7 @@ async function setupApp() {
   }
 
   try {
-    await mongoose.connect(String(process.env.DATABASE), { serverSelectionTimeoutMS: 10000 });
+    await connectDatabase();
     const { SETUP_ADMIN_EMAIL: email, SETUP_ADMIN_PASSWORD: password } = process.env;
     const { isInstalled } = require('./installer');
     if (await isInstalled()) {
@@ -52,7 +40,7 @@ async function setupApp() {
   } catch (error: unknown) {
     console.error(
       '🚫 Setup failed:',
-      (error as object) instanceof SetupError ? (error as { message?: string }).message : errorFor(error)
+      (error as object) instanceof SetupError ? (error as { message?: string }).message : JSON.stringify(describeMongoError(error))
     );
     process.exit(1);
   }

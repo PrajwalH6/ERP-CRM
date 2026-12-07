@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 
+import { prepareMongoUri } from './mongoUri';
 import type { Request, Response, NextFunction } from 'express';
 
 const MONGO_URI_PATTERN = /^mongodb(\+srv)?:\/\//;
@@ -34,7 +35,7 @@ async function connectDatabase(override: string | undefined) {
     throw lastConnectionError;
   }
   if (!isValidDatabaseUrl(uri)) {
-    lastConnectionError = new Error('Invalid DATABASE. Use mongodb:// or mongodb+srv://.');
+    lastConnectionError = new Error('Invalid DATABASE URI. Use mongodb:// or mongodb+srv://.');
     throw lastConnectionError;
   }
   if (isConnected()) {
@@ -43,8 +44,11 @@ async function connectDatabase(override: string | undefined) {
   }
 
   if (!activeConnectionPromise) {
-    activeConnectionPromise = mongoose
-      .connect(uri, { serverSelectionTimeoutMS: 10000 })
+    activeConnectionPromise = Promise.resolve().then(() => {
+      const prepared = prepareMongoUri(uri);
+      if (prepared !== uri) console.info('MongoDB normalized SRV URI authority before connecting');
+      return mongoose.connect(prepared, { serverSelectionTimeoutMS: 10000 });
+    })
       .then(() => {
         lastConnectionError = null;
       })
