@@ -41,7 +41,7 @@ export default function AutoCompleteAsync({
     // setCurrentValue(value[outputValue] || value); // set nested value or value
     // onChange(newValue[outputValue] || newValue);
     if (onChange) {
-      if (newValue) onChange(newValue[outputValue] || newValue);
+      if (newValue !== 'redirectURL') onChange(newValue?.[outputValue] ?? newValue);
     }
     if (newValue === 'redirectURL' && withRedirect) {
       navigate(urlToRedirect);
@@ -65,7 +65,7 @@ export default function AutoCompleteAsync({
     return await request.search({ entity, options });
   };
 
-  let { onFetch, result, isSuccess, isLoading }: any = useOnFetch();
+  const { onFetch, result, isSuccess, isLoading } = useOnFetch();
 
   const labels = (optionField: any) => {
     return displayLabels.map((x: any) => optionField[x]).join(' ');
@@ -76,7 +76,7 @@ export default function AutoCompleteAsync({
       q: debouncedValue,
       fields: searchFields,
     };
-    const callback = asyncSearch(options);
+    const callback = () => asyncSearch(options);
     onFetch(callback);
 
     return () => {
@@ -94,7 +94,7 @@ export default function AutoCompleteAsync({
 
   useEffect(() => {
     if (isSuccess) {
-      setOptions(result);
+      setOptions(Array.isArray(result) ? result : []);
     } else {
       setSearching(false);
       // setCurrentValue(undefined);
@@ -128,7 +128,7 @@ export default function AutoCompleteAsync({
         setSearching(false);
       }}
       onChange={handleSelectChange}
-      style={{ minWidth: '220px' }}
+      style={{ width: '100%' }}
       // onSelect={handleOnSelect}
     >
       {selectOptions.map((optionField: any) => (

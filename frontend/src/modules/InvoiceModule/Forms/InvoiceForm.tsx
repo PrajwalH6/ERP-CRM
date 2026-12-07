@@ -66,7 +66,7 @@ function LoadInvoiceForm({ subTotal = 0, current = null, form }: any) {
   return (
     <>
       <Row gutter={[12, 0]}>
-        <Col className="gutter-row" span={8}>
+        <Col className="gutter-row" xs={24} sm={8}>
           <Form.Item
             name="client"
             label={translate('Client')}
@@ -86,7 +86,7 @@ function LoadInvoiceForm({ subTotal = 0, current = null, form }: any) {
             />
           </Form.Item>
         </Col>
-        <Col className="gutter-row" span={3}>
+        <Col className="gutter-row" xs={24} sm={3}>
           <Form.Item
             label={translate('number')}
             name="number"
@@ -100,7 +100,7 @@ function LoadInvoiceForm({ subTotal = 0, current = null, form }: any) {
             <InputNumber min={1} style={{ width: '100%' }} />
           </Form.Item>
         </Col>
-        <Col className="gutter-row" span={3}>
+        <Col className="gutter-row" xs={24} sm={3}>
           <Form.Item
             label={translate('year')}
             name="year"
@@ -115,7 +115,7 @@ function LoadInvoiceForm({ subTotal = 0, current = null, form }: any) {
           </Form.Item>
         </Col>
 
-        <Col className="gutter-row" span={5}>
+        <Col className="gutter-row" xs={24} sm={5}>
           <Form.Item
             label={translate('status')}
             name="status"
@@ -136,7 +136,7 @@ function LoadInvoiceForm({ subTotal = 0, current = null, form }: any) {
           </Form.Item>
         </Col>
 
-        <Col className="gutter-row" span={8}>
+        <Col className="gutter-row" xs={24} sm={8}>
           <Form.Item
             name="date"
             label={translate('Date')}
@@ -151,7 +151,7 @@ function LoadInvoiceForm({ subTotal = 0, current = null, form }: any) {
             <DatePicker style={{ width: '100%' }} format={dateFormat} />
           </Form.Item>
         </Col>
-        <Col className="gutter-row" span={6}>
+        <Col className="gutter-row" xs={24} sm={6}>
           <Form.Item
             name="expiredDate"
             label={translate('Expire Date')}
@@ -166,7 +166,7 @@ function LoadInvoiceForm({ subTotal = 0, current = null, form }: any) {
             <DatePicker style={{ width: '100%' }} format={dateFormat} />
           </Form.Item>
         </Col>
-        <Col className="gutter-row" span={10}>
+        <Col className="gutter-row" xs={24} sm={10}>
           <Form.Item label={translate('Note')} name="notes">
             <Input />
           </Form.Item>

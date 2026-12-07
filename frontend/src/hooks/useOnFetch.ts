@@ -1,22 +1,25 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
+import type { ApiResponse } from '@/request/request';
 
 export default function useOnFetch() {
   const [result, setResult] = useState<unknown>(null);
-  const [isSuccess, setIsSuccess] = useState<boolean>(false);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const revision = useRef(0);
 
-  const onFetch = useCallback(async (callback: () => Promise<unknown>) => {
+  const onFetch = useCallback(async (fetcher: () => Promise<ApiResponse>) => {
+    const current = ++revision.current;
     setIsLoading(true);
     setIsSuccess(false);
     try {
-      const res = await callback();
-      setResult(res);
-      setIsSuccess(true);
-    } catch (e) {
-      setResult(e);
-      setIsSuccess(false);
+      const response = await fetcher();
+      if (current !== revision.current) return;
+      setResult(response.result ?? null);
+      setIsSuccess(response.success === true);
+    } catch {
+      if (current === revision.current) setResult(null);
     } finally {
-      setIsLoading(false);
+      if (current === revision.current) setIsLoading(false);
     }
   }, []);
 

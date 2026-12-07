@@ -24,7 +24,6 @@ const login = async (req: Request, res: Response, { userModel }: { userModel: st
     return res.status(409).json({
       success: false,
       result: null,
-      error: error,
       message: 'Invalid/Missing credentials.',
       errorMessage: error.message,
     });
@@ -50,7 +49,7 @@ const login = async (req: Request, res: Response, { userModel }: { userModel: st
     });
 
   //  authUser if your has correct password
-  authUser(req, res, {
+  return authUser(req, res, {
     user,
     databasePassword,
     password,

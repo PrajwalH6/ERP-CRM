@@ -14,3 +14,6 @@ migration/baseline/
 .vercel/
 # Local browser diagnostics from the upstream development checkout
 /backend/test-chrome.ts
+
+# Local QA screenshots and test evidence
+/audit-evidence/

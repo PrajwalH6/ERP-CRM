@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { randomUUID } = require('node:crypto');
 
 import type { Request, Response } from 'express';
 
@@ -23,7 +24,7 @@ const authUser = async (
         id: user._id,
       },
       process.env.JWT_SECRET,
-      { expiresIn: req.body.remember ? 365 * 24 + 'h' : '24h' }
+      { expiresIn: req.body.remember ? 365 * 24 + 'h' : '24h', jwtid: randomUUID() }
     );
 
     await UserPasswordModel.findOneAndUpdate(

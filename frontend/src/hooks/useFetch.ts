@@ -1,28 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef } from 'react';
+import type { ApiResponse } from '@/request/request';
+import useOnFetch from './useOnFetch';
 
-function useFetchData(fetchFunction: () => Promise<unknown>) {
-  const [data, setData] = useState<unknown>(null);
-  const [isLoading, setLoading] = useState<boolean>(true);
-  const [isSuccess, setSuccess] = useState<boolean>(false);
-  const [error, setError] = useState<unknown>(null);
-
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const res = await fetchFunction();
-      setData(res);
-      setSuccess(true);
-    } catch (e) {
-      setError(e);
-      setSuccess(false);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return { data, isLoading, isSuccess, error, fetchData };
-}
-
-export default function useFetch(fetchFunction: () => Promise<unknown>) {
-  return useFetchData(fetchFunction);
+export default function useFetch(fetcher: () => Promise<ApiResponse>) {
+  const initialFetch = useRef(fetcher);
+  const { result, isLoading, isSuccess, onFetch } = useOnFetch();
+  useEffect(() => {
+    void onFetch(initialFetch.current);
+  }, [onFetch]);
+  return { result, isLoading, isSuccess };
 }

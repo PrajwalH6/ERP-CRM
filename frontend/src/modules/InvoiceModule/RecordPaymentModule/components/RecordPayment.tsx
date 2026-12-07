@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Form, Button } from 'antd';
 
 import { useSelector, useDispatch } from 'react-redux';
@@ -22,6 +22,7 @@ export default function RecordPayment({ config }: any) {
   const { isLoading, isSuccess, current: currentInvoice }: any = useSelector(selectRecordPaymentItem);
 
   const [form] = Form.useForm();
+  const submitted = useRef<{ fingerprint: string; requestId: string } | undefined>(undefined);
 
   const [maxAmount, setMaxAmount]: any = useState(0);
   useEffect(() => {
@@ -50,10 +51,14 @@ export default function RecordPayment({ config }: any) {
       };
     }
 
+    const fingerprint = JSON.stringify(fieldsValue);
+    if (submitted.current?.fingerprint !== fingerprint) {
+      submitted.current = { fingerprint, requestId: crypto.randomUUID() };
+    }
     dispatch(
       erp.recordPayment({
         entity: 'payment',
-        jsonData: fieldsValue,
+        jsonData: { ...fieldsValue, requestId: submitted.current!.requestId },
       })
     );
   };

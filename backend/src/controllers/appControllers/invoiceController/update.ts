@@ -111,13 +111,20 @@ const update = async (req: Request, res: Response) => {
     delete body.currency;
   }
 
+  if (credit > calculate.sub(total, discount)) {
+    return res.status(409).json({ success: false, result: null, message: 'Invoice total cannot be lower than its recorded payments.' });
+  }
   let paymentStatus =
     calculate.sub(total, discount) === credit ? 'paid' : credit > 0 ? 'partially' : 'unpaid';
   body['paymentStatus'] = paymentStatus;
 
-  const result = await Model.findOneAndUpdate({ _id: req.params.id, removed: false }, body, {
+  const result = await Model.findOneAndUpdate({ _id: req.params.id, removed: false, credit: credit ? credit : { $in: [0, null] } }, body, {
     new: true, // return the new result instead of the old one
   }).exec();
+
+  if (!result) {
+    return res.status(409).json({ success: false, result: null, message: 'Invoice balance changed. Reload it before editing.' });
+  }
 
   // Reverse previous stock actions based on the previous invoice status.
   // Draft invoices reserved stock; confirmed invoices deducted stock.

@@ -60,7 +60,7 @@ export default function PageHeader({
           </Title>}
           {tags && <div style={{ whiteSpace: 'nowrap' }}>{tags}</div>}
         </div>
-        <Space>{extra}</Space>
+        <Space wrap style={{ maxWidth: '100%' }}>{extra}</Space>
       </div>
       {children && <div>{children}</div>}
     </div>

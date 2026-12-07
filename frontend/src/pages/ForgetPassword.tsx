@@ -16,14 +16,14 @@ const ForgetPassword = () => {
 
   const navigate = useNavigate();
 
-  const { onFetch, isSuccess, isLoading }: any = useOnFetch();
+  const { onFetch, isSuccess, isLoading } = useOnFetch();
 
   async function postData(data: any) {
     return await request.post({ entity: 'forgetpassword', jsonData: data });
   }
 
   const onFinish = (values: any) => {
-    const callback = postData(values);
+    const callback = () => postData(values);
     onFetch(callback);
   };
 

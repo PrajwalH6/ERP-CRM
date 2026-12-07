@@ -28,7 +28,7 @@ const errorFor = (error: unknown) => {
   if (err.message && err.message.includes('Invalid DATABASE')) {
     return 'Invalid DATABASE url. Use mongodb:// or mongodb+srv://.';
   }
-  return err.message || 'Unexpected error.';
+  return 'Unexpected database error.';
 };
 
 const setupStatus = async (req: Request, res: Response) => {
@@ -64,7 +64,6 @@ const setupStatus = async (req: Request, res: Response) => {
           connected: false,
           needsDatabaseUrl: false,
           connectionError: errorFor(error),
-          databaseUrl: getDatabaseUrlSafe(),
           app: appInfo,
         },
         message: 'Cannot connect to MongoDB',
@@ -85,13 +84,6 @@ const setupStatus = async (req: Request, res: Response) => {
     },
     message: 'Setup status',
   });
-};
-
-const getDatabaseUrlSafe = () => {
-  const url = String(process.env.DATABASE || '').trim();
-  if (!url) return '';
-  // Mask credentials in logs/responses: mongodb+srv://user:PASS@host/db
-  return url.replace(/:\/\/([^:]+):([^@]+)@/, '://$1:****@');
 };
 
 const schema = Joi.object({

@@ -87,7 +87,6 @@ export default function CreateItem({ config, CreateForm }: any) {
   }, [isSuccess]);
 
   const onSubmit = (fieldsValue: any) => {
-    console.log('🚀 ~ onSubmit ~ fieldsValue:', fieldsValue);
     if (fieldsValue) {
       if (fieldsValue.items) {
         let newList = [...fieldsValue.items];

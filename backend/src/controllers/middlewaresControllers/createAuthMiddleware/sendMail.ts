@@ -21,13 +21,14 @@ const sendMail = async ({
 }) => {
   const resend = new Resend(process.env.RESEND_API);
 
-  const { data } = await resend.emails.send({
+  const { data, error } = await resend.emails.send({
     from: idurar_app_email,
     to: email,
     subject,
     html: passwordVerfication({ name, link }),
   });
 
+  if (error || !data) throw new Error('Recovery email delivery failed');
   return data;
 };
 

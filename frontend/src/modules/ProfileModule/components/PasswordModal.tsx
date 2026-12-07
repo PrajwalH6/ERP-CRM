@@ -15,14 +15,14 @@ const PasswordModal = () => {
 
   const [passForm] = Form.useForm();
 
-  const { onFetch }: any = useOnFetch();
+  const { onFetch } = useOnFetch();
 
   const handelSubmit = (fieldsValue: any) => {
     const entity = 'admin/profile/password/';
     const updateFn = async () => {
       return await request.patch({ entity, jsonData: fieldsValue });
     };
-    const callback = updateFn();
+    const callback = updateFn;
     onFetch(callback);
     passForm.resetFields();
     modal.close();

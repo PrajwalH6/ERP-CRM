@@ -1,29 +1,24 @@
+const buildSearchFields = require('./buildSearchFields');
 import type { Request, Response } from 'express';
 
 const paginatedList = async (Model: any, req: Request, res: Response) => {
-  const page = Number(req.query.page) || 1;
-  const limit = parseInt(String(req.query.items ?? '10'), 10) || 10;
+  const page = Math.max(1, Math.min(10000, parseInt(String(req.query.page ?? '1'), 10) || 1));
+  const limit = Math.max(1, Math.min(100, parseInt(String(req.query.items ?? '10'), 10) || 10));
   const skip = page * limit - limit;
 
-  const sortBy = (req.query.sortBy as string) || 'enabled';
-  const sortValue = (req.query.sortValue as unknown as number) ?? -1;
+  const requestedSort = req.query.sortBy;
+  const sortBy = typeof requestedSort === 'string' && Model.schema.path(requestedSort) ? requestedSort : 'enabled';
+  const sortValue = req.query.sortValue === '1' ? 1 : -1;
   const filter = req.query.filter as string | undefined;
   const equal = req.query.equal;
 
-  const fieldsArray = req.query.fields ? String(req.query.fields).split(',') : [];
-
-  let fields: any;
-
-  fields = fieldsArray.length === 0 ? {} : { $or: [] };
-
-  for (const field of fieldsArray) {
-    fields.$or.push({ [field]: { $regex: new RegExp(String(req.query.q ?? ''), 'i') } });
-  }
+  const fields = buildSearchFields(Model, req.query);
+  if (!fields) return res.status(400).json({ success: false, result: [], message: 'Invalid search' });
 
   // Build filter condition safely: reject MongoDB operators in values
   let filterCondition = {};
   if (filter && equal !== undefined) {
-    if (typeof equal === 'object') {
+    if (typeof filter !== 'string' || filter === 'removed' || !Model.schema.path(filter) || typeof equal !== 'string') {
       return res.status(400).json({
         success: false,
         result: [],

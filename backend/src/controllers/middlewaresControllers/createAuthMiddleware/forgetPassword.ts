@@ -1,83 +1,52 @@
-const Joi = require('joi');
-
+const { randomBytes, createHash } = require('node:crypto');
 const mongoose = require('mongoose');
-
-const checkAndCorrectURL = require('./checkAndCorrectURL');
+const Joi = require('joi');
 const sendMail = require('./sendMail');
-const shortid = require('shortid');
-const { loadSettings } = require('@/middlewares/settings');
-
-const { useAppSettings } = require('@/settings');
 
 import type { Request, Response } from 'express';
 
 const forgetPassword = async (req: Request, res: Response, { userModel }: { userModel: string }) => {
-  const UserPassword = mongoose.model(userModel + 'Password');
-  const User = mongoose.model(userModel);
-  const { email } = req.body;
+  const { error, value: email } = Joi.string().email().validate(req.body?.email ?? '');
+  if (error) return res.status(409).json({ success: false, result: null, message: 'Invalid email.' });
 
-  // validate
-  const objectSchema = Joi.object({
-    email: Joi.string()
-      .email({ tlds: { allow: true } })
-      .required(),
-  });
-
-  const { error, value } = objectSchema.validate({ email });
-  if (error) {
-    return res.status(409).json({
-      success: false,
-      result: null,
-      error: error,
-      message: 'Invalid email.',
-      errorMessage: error.message,
-    });
+  const origin = process.env.APP_FRONTEND_URL || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3000');
+  if (!process.env.RESEND_API || !process.env.RESEND_FROM || !origin) {
+    return res.status(503).json({ success: false, result: null, message: 'Password recovery is unavailable.' });
   }
 
-  const user = await User.findOne({ email: email, removed: false });
-  const databasePassword = await UserPassword.findOne({ user: user._id, removed: false });
+  const base = new URL(origin);
+  if (process.env.NODE_ENV === 'production' && base.protocol !== 'https:') {
+    return res.status(503).json({ success: false, result: null, message: 'Password recovery is unavailable.' });
+  }
 
-  // console.log(user);
-  if (!user)
-    return res.status(404).json({
-      success: false,
-      result: null,
-      message: 'No account with this email has been registered.',
-    });
-
-  const resetToken = shortid.generate();
-  await UserPassword.findOneAndUpdate(
-    { user: user._id },
-    { resetToken },
-    {
-      new: true,
+  const user = await mongoose.model(userModel).findOne({ email, removed: false, enabled: true });
+  if (user) {
+    const resetToken = randomBytes(32).toString('hex');
+    const resetTokenHash = createHash('sha256').update(resetToken).digest('hex');
+    const passwords = mongoose.model(userModel + 'Password');
+    const result = await passwords.updateOne(
+      { user: user._id, removed: false },
+      { $set: { resetToken: resetTokenHash, resetTokenExpires: new Date(Date.now() + 30 * 60 * 1000) } }
+    );
+    if (result.matchedCount) {
+      try {
+        await sendMail({
+          email,
+          name: user.name,
+          link: new URL('/resetpassword/' + user._id + '/' + resetToken, base).href,
+          idurar_app_email: process.env.RESEND_FROM,
+          subject: 'Reset your password',
+        });
+      } catch {
+        await passwords.updateOne(
+          { user: user._id, resetToken: resetTokenHash },
+          { $unset: { resetToken: '', resetTokenExpires: '' } }
+        );
+      }
     }
-  ).exec();
-
-  const settings = useAppSettings();
-  const idurar_app_email = settings['idurar_app_email'];
-  const idurar_base_url = settings['idurar_base_url'];
-
-  const url = checkAndCorrectURL(idurar_base_url);
-
-  const link = url + '/resetpassword/' + user._id + '/' + resetToken;
-
-  await sendMail({
-    email,
-    name: user.name,
-    link,
-    subject: 'Reset your password | idurar',
-    idurar_app_email,
-    type: 'passwordVerfication',
-  });
-
-  return res.status(200).json({
-    success: true,
-    result: null,
-    message: 'Check your email inbox , to reset your password',
-  });
+  }
+  return res.json({ success: true, result: null, message: 'If an account exists, a reset link will be sent.' });
 };
 
 module.exports = forgetPassword;
-
 export {};

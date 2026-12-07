@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, matchPath, useLocation } from 'react-router-dom';
 
 import Login from '@/pages/Login';
 import Setup from '@/pages/Setup';
@@ -7,10 +7,13 @@ import NotFound from '@/pages/NotFound';
 import ForgetPassword from '@/pages/ForgetPassword';
 import ResetPassword from '@/pages/ResetPassword';
 
-import { useDispatch } from 'react-redux';
+import routes from './routes';
 
 export default function AuthRouter() {
-  const dispatch: any = useDispatch();
+  const { pathname } = useLocation();
+  const requiresLogin = routes.default.some(({ path }: { path: string }) =>
+    path !== '*' && matchPath({ path, end: true }, pathname)
+  );
 
   return (
     <Routes>
@@ -20,7 +23,7 @@ export default function AuthRouter() {
       <Route element={<Navigate to="/login" replace />} path="/logout" />
       <Route element={<ForgetPassword />} path="/forgetpassword" />
       <Route element={<ResetPassword />} path="/resetpassword/:userId/:resetToken" />
-      <Route path="*" element={<NotFound />} />
+      <Route path="*" element={requiresLogin ? <Navigate to="/login" replace /> : <NotFound />} />
     </Routes>
   );
 }

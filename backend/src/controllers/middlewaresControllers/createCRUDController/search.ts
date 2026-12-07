@@ -1,25 +1,9 @@
+const buildSearchFields = require('./buildSearchFields');
 import type { Request, Response } from 'express';
 
 const search = async (Model: any, req: Request, res: Response) => {
-  // console.log(req.query.fields)
-  // if (req.query.q === undefined || req.query.q.trim() === '') {
-  //   return res
-  //     .status(202)
-  //     .json({
-  //       success: false,
-  //       result: [],
-  //       message: 'No document found by this request',
-  //     })
-  //     .end();
-  // }
-  const fieldsArray = req.query.fields ? String(req.query.fields).split(',') : ['name'];
-
-  const fields: { $or: Array<Record<string, unknown>> } = { $or: [] };
-
-  for (const field of fieldsArray) {
-    fields.$or.push({ [field]: { $regex: new RegExp(String(req.query.q ?? ''), 'i') } });
-  }
-  // console.log(fields)
+  const fields = buildSearchFields(Model, req.query, 'name');
+  if (!fields) return res.status(400).json({ success: false, result: [], message: 'Invalid search' });
 
   let results = await Model.find({
     ...fields,

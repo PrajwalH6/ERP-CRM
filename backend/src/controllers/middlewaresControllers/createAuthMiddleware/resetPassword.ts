@@ -1,117 +1,51 @@
+const { randomBytes, createHash } = require('node:crypto');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const Joi = require('joi');
 const mongoose = require('mongoose');
 
-const shortid = require('shortid');
-
 import type { Request, Response } from 'express';
 
+const schema = Joi.object({
+  password: Joi.string().min(12).required(),
+  userId: Joi.string().hex().length(24).required(),
+  resetToken: Joi.string().hex().length(64).required(),
+});
+
 const resetPassword = async (req: Request, res: Response, { userModel }: { userModel: string }) => {
-  const UserPassword = mongoose.model(userModel + 'Password');
-  const User = mongoose.model(userModel);
-  const { password, userId, resetToken } = req.body;
-
-  const databasePassword = await UserPassword.findOne({ user: userId, removed: false });
-  const user = await User.findOne({ _id: userId, removed: false }).exec();
-
-  if (!user.enabled)
-    return res.status(409).json({
-      success: false,
-      result: null,
-      message: 'Your account is disabled, contact your account adminstrator',
-    });
-
-  if (!databasePassword || !user)
-    return res.status(404).json({
-      success: false,
-      result: null,
-      message: 'No account with this email has been registered.',
-    });
-
-  const isMatch = resetToken === databasePassword.resetToken;
-  if (!isMatch || databasePassword.resetToken === undefined || databasePassword.resetToken === null)
-    return res.status(403).json({
-      success: false,
-      result: null,
-      message: 'Invalid reset token',
-    });
-
-  // validate
-  const objectSchema = Joi.object({
-    password: Joi.string().required(),
-    userId: Joi.string().required(),
-    resetToken: Joi.string().required(),
-  });
-
-  const { error, value } = objectSchema.validate({ password, userId, resetToken });
-  if (error) {
-    return res.status(409).json({
-      success: false,
-      result: null,
-      error: error,
-      message: 'Invalid reset password object',
-      errorMessage: error.message,
-    });
+  const { error, value } = schema.validate(req.body ?? {});
+  if (error || Buffer.byteLength(value.password, 'utf8') > 60) {
+    return res.status(409).json({ success: false, result: null, message: 'Invalid reset request.' });
   }
 
-  const salt = shortid.generate();
-  const hashedPassword = bcrypt.hashSync(salt + password);
-  const emailToken = shortid.generate();
+  const { password, userId, resetToken } = value;
+  const deny = () => res.status(403).json({ success: false, result: null, message: 'Invalid or expired reset link.' });
+  const user = await mongoose.model(userModel).findOne({ _id: userId, removed: false, enabled: true });
+  if (!user) return deny();
 
-  const token = jwt.sign(
+  const salt = randomBytes(9).toString('base64url');
+  const hashedPassword = await bcrypt.hash(salt + password, 10);
+  const token = jwt.sign({ id: userId }, process.env.JWT_SECRET, { expiresIn: '24h', jwtid: randomBytes(16).toString('hex') });
+  const update = await mongoose.model(userModel + 'Password').updateOne(
     {
-      id: userId,
-    },
-    process.env.JWT_SECRET,
-    { expiresIn: '24h' }
-  );
-
-  await UserPassword.findOneAndUpdate(
-    { user: userId },
-    {
-      $push: { loggedSessions: token },
-      password: hashedPassword,
-      salt: salt,
-      emailToken: emailToken,
-      resetToken: shortid.generate(),
-      emailVerified: true,
+      user: userId,
+      removed: false,
+      resetToken: createHash('sha256').update(resetToken).digest('hex'),
+      resetTokenExpires: { $gt: new Date() },
     },
     {
-      new: true,
+      $set: { password: hashedPassword, salt, loggedSessions: [token], emailVerified: true },
+      $unset: { resetToken: '', resetTokenExpires: '' },
     }
-  ).exec();
+  );
+  if (!update.modifiedCount) return deny();
 
-  if (
-    resetToken === databasePassword.resetToken &&
-    databasePassword.resetToken !== undefined &&
-    databasePassword.resetToken !== null
-  )
-    //  .cookie(`token_${user.cloud}`, token, {
-    //       maxAge: 24 * 60 * 60 * 1000,
-    //       sameSite: 'None',
-    //       httpOnly: true,
-    //       secure: true,
-    //       domain: req.hostname,
-    //       path: '/',
-    //       Partitioned: true,
-    //     })
-    return res.status(200).json({
-      success: true,
-      result: {
-        _id: user._id,
-        name: user.name,
-        surname: user.surname,
-        role: user.role,
-        email: user.email,
-        photo: user.photo,
-        token: token,
-        maxAge: req.body.remember ? 365 : null,
-      },
-      message: 'Successfully resetPassword user',
-    });
+  return res.json({
+    success: true,
+    result: { _id: user._id, name: user.name, surname: user.surname, role: user.role, email: user.email, photo: user.photo, token, maxAge: null },
+    message: 'Password reset successfully',
+  });
 };
 
 module.exports = resetPassword;
-
 export {};

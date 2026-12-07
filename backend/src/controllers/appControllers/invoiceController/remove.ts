@@ -9,21 +9,22 @@ const resolveProductRef = (item: { product?: { _id: string } | string }) => {
   return typeof ref === 'object' && ref ? ref._id : ref;
 };
 
+import type { ClientSession } from 'mongoose';
 import type { Request, Response } from 'express';
 import type { AuthenticatedRequest } from '@/types/common';
 
 const remove = async (req: Request, res: Response) => {
-  const deletedInvoice = await Model.findOneAndUpdate(
-    {
-      _id: req.params.id,
-      removed: false,
-    },
-    {
-      $set: {
-        removed: true,
-      },
+  const deletedInvoice = await mongoose.connection.transaction(async (session: ClientSession) => {
+    const invoice = await Model.findOneAndUpdate(
+      { _id: req.params.id, removed: false },
+      { $set: { removed: true } },
+      { session, autopopulate: false }
+    ).exec();
+    if (invoice) {
+      await ModelPayment.updateMany({ invoice: invoice._id }, { $set: { removed: true } }, { session });
     }
-  ).exec();
+    return invoice;
+  });
 
   if (!deletedInvoice) {
     return res.status(404).json({
@@ -67,10 +68,6 @@ const remove = async (req: Request, res: Response) => {
     }
   }
 
-  const paymentsInvoices = await ModelPayment.updateMany(
-    { invoice: deletedInvoice._id },
-    { $set: { removed: true } }
-  );
   return res.status(200).json({
     success: true,
     result: deletedInvoice,

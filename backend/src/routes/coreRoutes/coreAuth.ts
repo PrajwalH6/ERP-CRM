@@ -15,15 +15,20 @@ const setupLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+const credentialsLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
+
 router.route('/setup/status').get(catchErrors(setup.setupStatus));
-router.route('/setup').post(setupLimiter, catchErrors(setup.runSetup));
+router.route('/setup').post(setupLimiter, (req: import('express').Request, res: import('express').Response, next: import('express').NextFunction) => {
+  if (process.env.NODE_ENV === 'production') return res.status(404).json({ success: false, message: 'Setup is unavailable' });
+  return next();
+}, catchErrors(setup.runSetup));
 
 router.use(requireDatabase);
 
-router.route('/login').post(catchErrors(adminAuth.login));
+router.route('/login').post(credentialsLimiter, catchErrors(adminAuth.login));
 
-router.route('/forgetpassword').post(catchErrors(adminAuth.forgetPassword));
-router.route('/resetpassword').post(catchErrors(adminAuth.resetPassword));
+router.route('/forgetpassword').post(credentialsLimiter, catchErrors(adminAuth.forgetPassword));
+router.route('/resetpassword').post(credentialsLimiter, catchErrors(adminAuth.resetPassword));
 
 router.route('/logout').post(adminAuth.isValidAuthToken, catchErrors(adminAuth.logout));
 

@@ -28,6 +28,10 @@ const paymentSchema = new mongoose.Schema({
     default: Date.now,
     required: true,
   },
+  requestId: { type: String, select: false },
+  requestFingerprint: { type: String, select: false },
+  pdf: String,
+  paymentMode: { type: mongoose.Schema.ObjectId, ref: 'PaymentMode' },
   amount: {
     type: Number,
     required: true,
@@ -53,7 +57,8 @@ const paymentSchema = new mongoose.Schema({
     default: Date.now,
   },
 });
-paymentSchema.plugin(require('mongoose-autopopulate'));
+paymentSchema.index({ invoice: 1, requestId: 1 }, { unique: true, partialFilterExpression: { requestId: { $type: 'string' } } });
+paymentSchema.plugin(require('mongoose-autopopulate'), { functions: /^(find|findOne|findOneAndUpdate|findOneAndDelete|findOneAndReplace)$/ });
 
 export interface IPayment {
   _id?: string;
@@ -65,6 +70,7 @@ export interface IPayment {
   date: Date;
   amount: number;
   currency?: string;
+  paymentMode?: string;
   ref?: string;
   description?: string;
   created?: Date;

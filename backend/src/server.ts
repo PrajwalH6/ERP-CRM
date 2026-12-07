@@ -3,13 +3,6 @@ const mongoose = require('mongoose');
 const { globSync } = require('glob');
 const path = require('path');
 
-// Make sure we are running node 7.6+
-const [major, minor] = process.versions.node.split('.').map(parseFloat);
-if (major < 20) {
-  console.log('Please upgrade your node.js version at least 20 or greater. 👌\n ');
-  process.exit();
-}
-
 require('./config/environment');
 
 const { isConfigured, connectDatabase } = require('./config/database');
@@ -20,16 +13,18 @@ if (!process.env.JWT_SECRET) {
 
 mongoose.connection.on('error', () => console.error('MongoDB connection error.'));
 
-if (isConfigured()) {
-  const connectOnStartup = async () => {
-    try {
-      await connectDatabase();
-    } catch {
-      console.error('Could not connect to MongoDB. Retrying in 10 seconds.');
-      setTimeout(connectOnStartup, 10000).unref();
-    }
-  };
-  void connectOnStartup();
+let stopping = false;
+let retry: NodeJS.Timeout | undefined;
+let connecting: Promise<void> | undefined;
+
+function connectOnStartup() {
+  connecting = connectDatabase().catch((error: unknown) => {
+    if (stopping) return;
+    const name = error instanceof Error ? error.name : 'Error';
+    console.error('MongoDB startup connection failed (' + name + '). Retrying in 5 seconds.');
+    retry = setTimeout(connectOnStartup, 5000);
+    retry.unref();
+  });
 }
 
 // Discovery must work from both `src/` (dev) and `dist/` (built), and from any
@@ -62,4 +57,31 @@ const server = app.listen(app.get('port'), () => {
   console.log(`Express running → On PORT : ${port}`);
 });
 
+if (isConfigured()) connectOnStartup();
+
+async function shutdown() {
+  if (stopping) return;
+  stopping = true;
+  clearTimeout(retry);
+  const forceClose = setTimeout(() => server.closeAllConnections(), 8000);
+  forceClose.unref();
+  try {
+    await new Promise<void>((resolve, reject) =>
+      server.close((error?: Error) => error ? reject(error) : resolve())
+    );
+  } finally {
+    clearTimeout(forceClose);
+    await connecting;
+    await mongoose.disconnect();
+  }
+}
+
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.once(signal, () => void shutdown().catch(() => {
+    console.error('Backend graceful shutdown failed.');
+    process.exitCode = 1;
+  }));
+}
+
+module.exports = { server, shutdown };
 export {};

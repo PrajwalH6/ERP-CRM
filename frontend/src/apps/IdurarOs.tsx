@@ -27,6 +27,7 @@ export default function IdurarOs() {
   const navigate = useNavigate();
   const [installChecked, setInstallChecked]: any = useState(false);
   const [setupError, setSetupError]: any = useState(null);
+  const [checkAttempt, setCheckAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -85,11 +86,7 @@ export default function IdurarOs() {
     return () => {
       cancelled = true;
     };
-  }, [navigate]);
-
-  console.log(
-    '🚀 Welcome to IDURAR ERP CRM! Did you know that we also offer commercial customization services? Contact us at hello@idurarapp.com for more information.',
-  );
+  }, [navigate, checkAttempt]);
 
   if (!installChecked) {
     return <PageLoader />;
@@ -100,15 +97,17 @@ export default function IdurarOs() {
       <div style={{ padding: 40, maxWidth: 560, margin: '0 auto', textAlign: 'center' }}>
         <Alert
           type="error"
-          message={setupError.type === 'unreachable' ? 'Backend unreachable' : 'Setup not ready'}
+          message={setupError.type === 'unreachable' ? 'Service unavailable' : 'Setup not ready'}
           description={setupError.message}
           showIcon
         />
-        {(setupError.type === 'not_configured' || setupError.type === 'not_connected') && (
-          <Button type="primary" onClick={() => window.location.reload()} style={{ marginTop: 16 }}>
-            Retry
-          </Button>
-        )}
+        <Button type="primary" onClick={() => {
+          setInstallChecked(false);
+          setSetupError(null);
+          setCheckAttempt((attempt) => attempt + 1);
+        }} style={{ marginTop: 16 }}>
+          Retry
+        </Button>
       </div>
     );
   }
