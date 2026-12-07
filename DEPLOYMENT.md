@@ -45,3 +45,11 @@ The failure event includes the retry attempt, elapsed time and bounded error cla
 - https://render.com/docs/outbound-ip-addresses
 
 When the MongoDB driver and the standard URL parser disagree about an SRV hostname, the application can normalize the URI authority in memory and verify the resulting hostname before connecting. The database path and query options are retained verbatim. The configured value is left in place. A normalization log line records the event without printing either URI. Prefer the correctly encoded URI from Atlas for new configuration.
+
+### Render CORS and the Vercel sign-in screen
+
+Set CORS_ORIGINS to the exact Vercel origin, such as https://erp-crm-navy.vercel.app. Use commas between multiple approved origins. Set APP_FRONTEND_URL to the same frontend origin for recovery emails. In production APP_FRONTEND_URL supplies a single allowed origin only when CORS_ORIGINS is blank or absent. The startup log reports the selected setting and the counts of accepted and rejected entries without emitting the values.
+
+After saving the Render environment, check /health and /api/setup/status with the live Vercel Origin header, and check OPTIONS on /api/setup/status with Access-Control-Request-Method set to GET. A response from Express should include Access-Control-Allow-Origin equal to the approved origin. A 200 or 204 alone is insufficient for the browser. Render proxy or wake-up responses need to be diagnosed separately from Express responses.
+
+If setup status reports configured and connected but installed is false, confirm the database name in DATABASE against the intended production database. If it is a new database, initialize the owner using the setup CLI with a secure owner email and password. Do not run the reset script. Confirm installed is true before expecting the frontend to route to sign-in.

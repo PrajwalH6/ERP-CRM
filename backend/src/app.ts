@@ -1,6 +1,7 @@
 const express = require('express');
 
 const cors = require('cors');
+import { getCorsConfiguration } from './config/cors';
 const compression = require('compression');
 
 const cookieParser = require('cookie-parser');
@@ -19,16 +20,12 @@ const fileUpload = require('express-fileupload');
 // create our Express app
 const app = express();
 
-const allowedOrigins = (process.env.CORS_ORIGINS || (process.env.NODE_ENV === 'production'
-  ? ''
-  : 'http://localhost:3000,http://127.0.0.1:3000'))
-  .split(',')
-  .map((origin: string) => origin.trim())
-  .filter(Boolean);
+const { origins, source, rejectedCount } = getCorsConfiguration(process.env);
+console.info('CORS configuration', JSON.stringify({ source, allowedCount: origins.length, rejectedCount }));
 
 app.use(
   cors({
-    origin: allowedOrigins,
+    origin: origins,
     credentials: true,
   })
 );
